@@ -1,0 +1,6 @@
+{
+  "name": "Khidmat - Community Welfare",
+  "description": "Connecting neighborhoods with verified welfare centers, essential ration and medical aid, community help requests, and coordinated volunteer relief drives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

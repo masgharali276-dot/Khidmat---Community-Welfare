@@ -1,0 +1,390 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Security Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'masgharali276@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['food', 'medical', 'water', 'shelter', 'education', 'legal'];
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'district', 'role', 'availability', 'pledgesCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'district', 'phone', 'role', 'volunteerSkills', 'availability', 'pledgesCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('volunteerSkills' in data) || (data.volunteerSkills is string && data.volunteerSkills.size() <= 200))
+        && data.role in ['member', 'coordinator']
+        && data.availability in ['weekdays', 'weekends', 'on_call', 'unavailable']
+        && data.pledgesCount is int && data.pledgesCount >= 0 && data.pledgesCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWelfareService(data) {
+      return data.keys().hasAll(['name', 'category', 'district', 'address', 'hours', 'hotline', 'summary', 'verified', 'isPublic', 'creatorId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'category', 'district', 'address', 'hours', 'hotline', 'summary', 'verified', 'isPublic', 'creatorId', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && isValidCategory(data.category)
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 80
+        && data.address is string && data.address.size() >= 4 && data.address.size() <= 180
+        && data.hours is string && data.hours.size() >= 2 && data.hours.size() <= 80
+        && data.hotline is string && data.hotline.size() >= 4 && data.hotline.size() <= 40
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 320
+        && data.verified is bool
+        && data.isPublic is bool
+        && isValidId(data.creatorId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHelpRequest(data) {
+      return data.keys().hasAll(['title', 'category', 'urgency', 'district', 'summary', 'householdSize', 'status', 'pledgeCount', 'isPublic', 'creatorId', 'creatorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'urgency', 'district', 'summary', 'householdSize', 'status', 'pledgeCount', 'isPublic', 'creatorId', 'creatorName', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && isValidCategory(data.category)
+        && data.urgency in ['urgent', 'priority', 'standard']
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 80
+        && data.summary is string && data.summary.size() >= 12 && data.summary.size() <= 500
+        && data.householdSize is int && data.householdSize >= 1 && data.householdSize <= 50
+        && data.status in ['open', 'in_progress', 'fulfilled', 'closed']
+        && data.pledgeCount is int && data.pledgeCount >= 0 && data.pledgeCount <= 500
+        && data.isPublic is bool
+        && isValidId(data.creatorId)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequestContact(data) {
+      return data.keys().hasAll(['requestId', 'creatorId', 'contactPhone', 'landmark', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['requestId', 'creatorId', 'contactPhone', 'landmark', 'createdAt', 'updatedAt'])
+        && isValidId(data.requestId)
+        && isValidId(data.creatorId)
+        && data.contactPhone is string && data.contactPhone.size() >= 6 && data.contactPhone.size() <= 30
+        && data.landmark is string && data.landmark.size() >= 2 && data.landmark.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteerPledge(data) {
+      return data.keys().hasAll(['requestId', 'volunteerUid', 'volunteerName', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['requestId', 'volunteerUid', 'volunteerName', 'note', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.requestId)
+        && isValidId(data.volunteerUid)
+        && data.volunteerName is string && data.volunteerName.size() >= 1 && data.volunteerName.size() <= 80
+        && data.note is string && data.note.size() >= 4 && data.note.size() <= 240
+        && data.status in ['committed', 'completed', 'withdrawn']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReliefDrive(data) {
+      return data.keys().hasAll(['title', 'category', 'district', 'organizer', 'unitLabel', 'goalCount', 'collectedCount', 'targetDate', 'description', 'status', 'isPublic', 'creatorId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'district', 'organizer', 'unitLabel', 'goalCount', 'collectedCount', 'targetDate', 'description', 'status', 'isPublic', 'creatorId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && isValidCategory(data.category)
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 80
+        && data.organizer is string && data.organizer.size() >= 2 && data.organizer.size() <= 100
+        && data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40
+        && data.goalCount is int && data.goalCount >= 1 && data.goalCount <= 100000
+        && data.collectedCount is int && data.collectedCount >= 0 && data.collectedCount <= 100000
+        && data.targetDate is string && data.targetDate.size() >= 4 && data.targetDate.size() <= 40
+        && data.description is string && data.description.size() >= 12 && data.description.size() <= 420
+        && data.status in ['active', 'completed']
+        && data.isPublic is bool
+        && isValidId(data.creatorId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriveContribution(data) {
+      return data.keys().hasAll(['driveId', 'contributorUid', 'contributorName', 'quantity', 'note', 'createdAt'])
+        && data.keys().hasOnly(['driveId', 'contributorUid', 'contributorName', 'quantity', 'note', 'createdAt'])
+        && isValidId(data.driveId)
+        && isValidId(data.contributorUid)
+        && data.contributorName is string && data.contributorName.size() >= 1 && data.contributorName.size() <= 80
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 500
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Trusted Admins Registry (Client Read-Only) ----
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Private User Profiles (PII Isolated) ----
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == userId
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'member'
+        && incoming().pledgesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'district', 'phone', 'volunteerSkills', 'availability', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().pledgesCount == existing().pledgesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['pledgesCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // ---- Public Verified Welfare Directory (No PII) ----
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin()
+        && isValidId(serviceId)
+        && isValidWelfareService(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(serviceId)
+        && isValidWelfareService(incoming())
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'district', 'address', 'hours', 'hotline', 'summary', 'verified', 'isPublic', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // ---- Public Non-PII Community Help Requests ----
+    match /helpRequests/{requestId} {
+      allow get: if isValidId(requestId) && (existing().isPublic == true || isAdmin() || (isSignedIn() && existing().creatorId == request.auth.uid));
+      allow list: if existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidHelpRequest(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().pledgeCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidHelpRequest(incoming())
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          // Action: Creator edits details while non-terminal
+          (
+            existing().creatorId == request.auth.uid
+            && existing().status in ['open', 'in_progress']
+            && incoming().status in ['open', 'in_progress', 'fulfilled', 'closed']
+            && incoming().pledgeCount == existing().pledgeCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'urgency', 'district', 'summary', 'householdSize', 'status', 'isPublic', 'updatedAt'])
+          ) ||
+          // Action: Volunteer pledge atomically increments pledgeCount
+          (
+            existing().status in ['open', 'in_progress']
+            && incoming().pledgeCount == existing().pledgeCount + 1
+            && incoming().status == 'in_progress'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['pledgeCount', 'status', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/helpRequests/$(requestId)/pledges/$(request.auth.uid))
+          )
+        );
+      allow delete: if isValidId(requestId) && (isAdmin() || (isVerifiedUser() && existing().creatorId == request.auth.uid && existing().pledgeCount == 0));
+
+      // ---- PII-Isolated Contact Details (Split Collection) ----
+      match /private/contact {
+        allow get: if isSignedIn()
+          && isValidId(requestId)
+          && (
+            existing().creatorId == request.auth.uid ||
+            isAdmin() ||
+            exists(/databases/$(database)/documents/helpRequests/$(requestId)/pledges/$(request.auth.uid))
+          );
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(requestId)
+          && isValidRequestContact(incoming())
+          && incoming().requestId == requestId
+          && incoming().creatorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/helpRequests/$(requestId));
+        allow update: if isVerifiedUser()
+          && isValidId(requestId)
+          && isValidRequestContact(incoming())
+          && incoming().requestId == existing().requestId
+          && incoming().creatorId == existing().creatorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().creatorId == request.auth.uid || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['contactPhone', 'landmark', 'updatedAt']);
+        allow delete: if isValidId(requestId) && (isAdmin() || (isVerifiedUser() && existing().creatorId == request.auth.uid));
+      }
+
+      // ---- Volunteer Pledges (Master Gate + Atomicity) ----
+      match /pledges/{pledgeId} {
+        allow get: if isSignedIn()
+          && isValidId(requestId)
+          && isValidId(pledgeId)
+          && (
+            existing().volunteerUid == request.auth.uid ||
+            get(/databases/$(database)/documents/helpRequests/$(requestId)).data.creatorId == request.auth.uid ||
+            isAdmin()
+          );
+        allow list: if isSignedIn()
+          && (
+            existing().volunteerUid == request.auth.uid ||
+            get(/databases/$(database)/documents/helpRequests/$(requestId)).data.creatorId == request.auth.uid ||
+            isAdmin()
+          );
+        allow create: if isVerifiedUser()
+          && isValidId(requestId)
+          && isValidId(pledgeId)
+          && pledgeId == request.auth.uid
+          && isValidVolunteerPledge(incoming())
+          && incoming().requestId == requestId
+          && incoming().volunteerUid == request.auth.uid
+          && incoming().status == 'committed'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/helpRequests/$(requestId))
+          && get(/databases/$(database)/documents/helpRequests/$(requestId)).data.status in ['open', 'in_progress']
+          && getAfter(/databases/$(database)/documents/helpRequests/$(requestId)).data.pledgeCount
+             == get(/databases/$(database)/documents/helpRequests/$(requestId)).data.pledgeCount + 1;
+        allow update: if isVerifiedUser()
+          && isValidId(requestId)
+          && isValidId(pledgeId)
+          && isValidVolunteerPledge(incoming())
+          && incoming().requestId == existing().requestId
+          && incoming().volunteerUid == existing().volunteerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              existing().volunteerUid == request.auth.uid
+              && existing().status == 'committed'
+              && incoming().status in ['completed', 'withdrawn']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'status', 'updatedAt'])
+            ) ||
+            (
+              get(/databases/$(database)/documents/helpRequests/$(requestId)).data.creatorId == request.auth.uid
+              && existing().status == 'committed'
+              && incoming().status == 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if isAdmin() && isValidId(requestId) && isValidId(pledgeId);
+      }
+    }
+
+    // ---- Community Relief Drives ----
+    match /drives/{driveId} {
+      allow get: if isValidId(driveId) && (existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin()
+        && isValidId(driveId)
+        && isValidReliefDrive(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(driveId)
+        && isValidReliefDrive(incoming())
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'active'
+            && incoming().collectedCount > existing().collectedCount
+            && incoming().collectedCount <= existing().collectedCount + 500
+            && (
+              incoming().status == existing().status ||
+              (incoming().status == 'completed' && incoming().collectedCount >= existing().goalCount)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['collectedCount', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(driveId);
+
+      // ---- Drive Contributions (Master Gate + Atomicity) ----
+      match /contributions/{contribId} {
+        allow get: if isSignedIn()
+          && isValidId(driveId)
+          && isValidId(contribId)
+          && (existing().contributorUid == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && (existing().contributorUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(driveId)
+          && isValidId(contribId)
+          && isValidDriveContribution(incoming())
+          && incoming().driveId == driveId
+          && incoming().contributorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/drives/$(driveId))
+          && get(/databases/$(database)/documents/drives/$(driveId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/drives/$(driveId)).data.collectedCount
+             == get(/databases/$(database)/documents/drives/$(driveId)).data.collectedCount + incoming().quantity;
+        allow update, delete: if isAdmin() && isValidId(driveId) && isValidId(contribId);
+      }
+    }
+  }
+}

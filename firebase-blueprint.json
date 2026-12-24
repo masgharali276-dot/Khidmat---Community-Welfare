@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile and community welfare preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "coordinator"]
+        },
+        "volunteerSkills": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["weekdays", "weekends", "on_call", "unavailable"]
+        },
+        "pledgesCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "district", "role", "availability", "pledgesCount", "createdAt", "updatedAt"]
+    },
+    "WelfareService": {
+      "title": "WelfareService",
+      "description": "Public verified welfare center or essential community support service.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["food", "medical", "water", "shelter", "education", "legal"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 180
+        },
+        "hours": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "hotline": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "category", "district", "address", "hours", "hotline", "summary", "verified", "isPublic", "creatorId", "createdAt", "updatedAt"]
+    },
+    "HelpRequest": {
+      "title": "HelpRequest",
+      "description": "Public non-PII community assistance request. Personal contact info is isolated in the private subcollection.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["food", "medical", "water", "shelter", "education", "legal"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["urgent", "priority", "standard"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 500
+        },
+        "householdSize": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_progress", "fulfilled", "closed"]
+        },
+        "pledgeCount": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "urgency", "district", "summary", "householdSize", "status", "pledgeCount", "isPublic", "creatorId", "creatorName", "createdAt", "updatedAt"]
+    },
+    "RequestContact": {
+      "title": "RequestContact",
+      "description": "PII-isolated contact details for a help request, readable only by the request creator, committed volunteer, or admin.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "landmark": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["requestId", "creatorId", "contactPhone", "landmark", "createdAt", "updatedAt"]
+    },
+    "VolunteerPledge": {
+      "title": "VolunteerPledge",
+      "description": "Volunteer commitment record bound to a help request.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "volunteerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "volunteerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["committed", "completed", "withdrawn"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["requestId", "volunteerUid", "volunteerName", "note", "status", "createdAt", "updatedAt"]
+    },
+    "ReliefDrive": {
+      "title": "ReliefDrive",
+      "description": "Coordinated neighborhood relief drive with measurable resource goals.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["food", "medical", "water", "shelter", "education", "legal"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "organizer": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "unitLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "goalCount": {
+          "type": "integer"
+        },
+        "collectedCount": {
+          "type": "integer"
+        },
+        "targetDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 420
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"]
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "district", "organizer", "unitLabel", "goalCount", "collectedCount", "targetDate", "description", "status", "isPublic", "creatorId", "createdAt", "updatedAt"]
+    },
+    "DriveContribution": {
+      "title": "DriveContribution",
+      "description": "Authenticated community contribution pledge toward a relief drive.",
+      "type": "object",
+      "properties": {
+        "driveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contributorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contributorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["driveId", "contributorUid", "contributorName", "quantity", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and volunteer preferences, accessible only by the owner or admin."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/WelfareService" },
+      "description": "Public verified welfare directory entries (clinics, ration banks, water kiosks, shelters, schools, legal aid)."
+    },
+    "/helpRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/HelpRequest" },
+      "description": "Public non-PII community help request board."
+    },
+    "/helpRequests/{requestId}/private/contact": {
+      "schema": { "$ref": "#/entities/RequestContact" },
+      "description": "PII-isolated contact phone and landmark for a help request."
+    },
+    "/helpRequests/{requestId}/pledges/{pledgeId}": {
+      "schema": { "$ref": "#/entities/VolunteerPledge" },
+      "description": "Volunteer pledges bound to a specific help request."
+    },
+    "/drives/{driveId}": {
+      "schema": { "$ref": "#/entities/ReliefDrive" },
+      "description": "Active and completed community relief drives."
+    },
+    "/drives/{driveId}/contributions/{contribId}": {
+      "schema": { "$ref": "#/entities/DriveContribution" },
+      "description": "Individual contribution pledges linked to a relief drive."
+    }
+  }
+}
